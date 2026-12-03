@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -125,6 +126,14 @@ def _no_quarantine_records(monkeypatch):
     測試中的下載不必寫進開發者的資料庫（tests/test_macos.py 另外測試這個功能）。"""
     from divebird.engine import manager
     monkeypatch.setattr(manager, "mark_quarantine", lambda *args, **kwargs: False)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_home(tmp_path_factory, monkeypatch):
+    """macOS：設定與下載清單放在 ~/Library/Application Support/Divebird。只設定 APPDATA／XDG_CONFIG_HOME
+    （Windows／Linux 的做法）擋不住，測試會讀寫開發者真正的設定與下載清單，所以每個測試都先把 HOME 指到暫存資料夾。"""
+    if sys.platform == "darwin":
+        monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
 
 
 @pytest.fixture
